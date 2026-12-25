@@ -39,6 +39,7 @@ interface Report {
   entry: string;
   account: string;
   postCount: number;
+  spanMinutes: number;
   posts: PostRef[];
   scoring: {
     formula: string;
@@ -139,10 +140,16 @@ export function weightedScore(likes: number, reposts: number, quotes: number): n
 }
 
 function buildReport(posts: PostRef[]): Report {
+  // Posts arrive newest-first; the span tells a reviewer at a glance
+  // whether the set was published in one sitting or spread over the day.
+  const newest = Date.parse(posts[0].createdAt);
+  const oldest = Date.parse(posts[posts.length - 1].createdAt);
+  const spanMinutes = Math.round(((newest - oldest) / 60000) * 10) / 10;
   return {
     entry: "boost-x",
     account: posts[0].handle,
     postCount: posts.length,
+    spanMinutes,
     posts,
     scoring: {
       formula: "sum over posts of gained likes + 2*gained reposts + 2*gained quotes",
