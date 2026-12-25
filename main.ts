@@ -44,6 +44,7 @@ interface Report {
     formula: string;
     baseline: string;
     keepPublic: boolean;
+    examples: { likes: number; reposts: number; quotes: number; score: number }[];
   };
   checks: string[];
 }
@@ -129,6 +130,14 @@ function loadPosts(): PostRef[] {
   return posts;
 }
 
+// One post's contribution: gained likes count once, gained reposts and
+// quotes count double, and nothing can drag the total below zero because
+// each gained count is floored at zero before weighting.
+export function weightedScore(likes: number, reposts: number, quotes: number): number {
+  const gained = (n: number) => Math.max(0, Math.floor(n));
+  return gained(likes) + 2 * gained(reposts) + 2 * gained(quotes);
+}
+
 function buildReport(posts: PostRef[]): Report {
   return {
     entry: "boost-x",
@@ -139,6 +148,11 @@ function buildReport(posts: PostRef[]): Report {
       formula: "sum over posts of gained likes + 2*gained reposts + 2*gained quotes",
       baseline: "engagement is counted only above the first reading taken when the entry is checked",
       keepPublic: true,
+      examples: [
+        { likes: 0, reposts: 0, quotes: 0, score: weightedScore(0, 0, 0) },
+        { likes: 10, reposts: 3, quotes: 1, score: weightedScore(10, 3, 1) },
+        { likes: 25, reposts: 10, quotes: 5, score: weightedScore(25, 10, 5) },
+      ],
     },
     checks: [
       "every post is a public x.com status address",
